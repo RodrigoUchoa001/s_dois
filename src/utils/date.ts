@@ -1,4 +1,5 @@
 import { differenceInDays, differenceInMinutes, differenceInSeconds } from "date-fns";
+import { eachDayOfInterval, isSunday, startOfDay, subDays } from "date-fns";
 import { couple } from "../data/couple";
 import { useEffect, useState } from "react";
 
@@ -32,43 +33,89 @@ export function getDaysTogether() {
     return differenceInDays(now, startDate);
 }
 
-export function getWeekendsTogether() {
-    const startDate = getCoupleStartDate();
-    const now = new Date();
+export function getWeekendsTogether(): number {
+    const startDate = startOfDay(getCoupleStartDate());
+    const now = startOfDay(new Date());
 
-    return differenceInDays(now, startDate) / 7;
+    // Se a data inicial for hoje ou no futuro, não há finais de semana completos
+    if (startDate >= now) return 0;
+
+    // Pega todos os dias do intervalo
+    const days = eachDayOfInterval({ start: startDate, end: now });
+
+    // Filtra apenas os domingos cujo sábado anterior também faz parte do período
+    const completedWeekends = days.filter((day) => {
+        if (!isSunday(day)) return false;
+        
+        const correspondingSaturday = subDays(day, 1);
+        return correspondingSaturday >= startDate;
+    });
+
+    return completedWeekends.length;
 }
 
-// próxima primeira lua cheia depois do início do namoro: 29 de julho de 2026
-// então, calcula quantas luas cheias se passaram desde então, considerando que cada ciclo lunar dura aproximadamente 29,53 dias.
-export function getFullMoonDaysTogether() {
+export function getFullMoonDaysTogether(): number {
     const now = new Date();
-
-    let fullMoonDays = 1;
-    const fullMoonDay = new Date(2026, 7, 29); // 29 de julho de 2026
     
-    while (fullMoonDay <= now) {
-        fullMoonDays++;
-        fullMoonDay.setDate(fullMoonDay.getDate() + 29.53);
+    // 29 de julho de 2026 às 11:37 (Horário de Brasília -03:00)
+    // Obs.: mês 6 = julho
+    const firstFullMoon = new Date('2026-07-29T11:37:00-03:00').getTime();
+    
+    // Duração média do mês sinódico em milissegundos (29.530588 dias)
+    const lunarCycleMs = 29.530588 * 24 * 60 * 60 * 1000;
+
+    let count = 0;
+    let currentFullMoon = firstFullMoon;
+
+    while (currentFullMoon <= now.getTime()) {
+        count++;
+        currentFullMoon += lunarCycleMs;
     }
 
-    return fullMoonDays;
+    return count;
 }
+
 
 // próxima primeira mudança de estação depois do início do namoro: 21 de junho de 2026
-export function getSeasonsTogether() {
+export function getSeasonsTogether(): number {
     const now = new Date();
+    // 17 de julho de 2026 (mês 6 = Julho, pois Janeiro é 0)
+    const relationshipStart = new Date(
+        couple.startYear,
+        couple.startMonth - 1,
+        couple.startDay
+    );
 
-    let seasonsPassed = 1;
-    const startDate = new Date(2026, 6, 21); // 21 de junho de 2026
+    if (now < relationshipStart) return 0;
 
-    while (startDate <= now) {
-        seasonsPassed++;
-        startDate.setMonth(startDate.getMonth() + 3);
+    // Datas reais dos equinócios e solstícios (início de cada estação)
+    // Outono (~20/mar), Inverno (~21/jun), Primavera (~22/set), Verão (~21/dez)
+    const startYear = relationshipStart.getFullYear();
+    const currentYear = now.getFullYear();
+    const seasonStarts: Date[] = [];
+
+    for (let year = startYear; year <= currentYear; year++) {
+        seasonStarts.push(
+            new Date(year, 2, 20), // 20 de Março (Outono)
+            new Date(year, 5, 21), // 21 de Junho (Inverno)
+            new Date(year, 8, 22), // 22 de Setembro (Primavera)
+            new Date(year, 11, 21) // 21 de Dezembro (Verão)
+        );
     }
-    
+
+    // Começa em 1 para incluir a estação que já estava em andamento em 17/07/2026 (Inverno)
+    let seasonsPassed = 1;
+
+    for (const seasonDate of seasonStarts) {
+        // Soma +1 para cada nova estação que começou entre o início e hoje
+        if (seasonDate > relationshipStart && seasonDate <= now) {
+            seasonsPassed++;
+        }
+    }
+
     return seasonsPassed;
 }
+
 
 export function getHeartbeatsTogether() {
     const startDate = getCoupleStartDate();

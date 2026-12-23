@@ -5,6 +5,7 @@ import { couple } from "../../../data/couple";
 import { SideRibbon } from "../../SideRibbon/SideRibbon";
 import { StoryHeader } from "../StoryHeader";
 import { SeasonIllustration } from "./SeasonIlustration";
+import { getSeasonsTogether } from "../../../utils/date";
 
 type Season = "spring" | "summer" | "autumn" | "winter";
 
@@ -73,11 +74,7 @@ export function SeasonStory() {
     const data = seasons[season];
     const textColor = textColors[season];
 
-    const seasonsTogether = getSeasonsTogether(
-        couple.startDay,
-        couple.startMonth,
-        couple.startYear,
-    );
+    const seasonsTogether = getSeasonsTogether();
 
     return (
         <motion.div
@@ -284,40 +281,4 @@ function getSeason(day: number, month: number): Season {
     if (month === 12 && day < 21) return "spring";
 
     return "spring";
-}
-
-/* ================================================================
-   CONTAGEM DE ESTAÇÕES
-   A sequência no hemisfério sul é:
-   verão → outono → inverno → primavera.
-================================================================ */
-
-function getSeasonsTogether(
-    startDay: number,
-    startMonth: number,
-    startYear: number,
-) {
-    const now = new Date();
-
-    const startSeason = getSeason(startDay, startMonth);
-
-    const currentSeason = getSeason(
-        now.getDate(),
-        now.getMonth() + 1,
-    );
-
-    const seasonOrder: Record<Season, number> = {
-        summer: 0,
-        autumn: 1,
-        winter: 2,
-        spring: 3,
-    };
-
-    const startIndex =
-        startYear * 4 + seasonOrder[startSeason];
-
-    const currentIndex =
-        now.getFullYear() * 4 + seasonOrder[currentSeason];
-
-    return Math.max(1, currentIndex - startIndex + 1);
 }

@@ -4,6 +4,7 @@ import { Sparkles, Star } from "lucide-react";
 import { couple } from "../../../data/couple";
 import { SideRibbon } from "../../SideRibbon/SideRibbon";
 import { StoryHeader } from "../StoryHeader";
+import { getDaysTogether } from "../../../utils/date";
 
 const months = [
     "JANEIRO",
@@ -55,42 +56,10 @@ function getCalendarDays(year: number, month: number) {
 }
 
 function getElapsedTime() {
-    const start = new Date(
-        couple.startYear,
-        couple.startMonth - 1,
-        couple.startDay,
-        couple.startHour ?? 0,
-        couple.startMinute ?? 0,
-        couple.startSecond ?? 0,
-    );
+    const daysTogether = getDaysTogether();
 
-    const now = new Date();
-
-    let years = now.getFullYear() - start.getFullYear();
-
-    const anniversary = new Date(
-        start.getFullYear() + years,
-        start.getMonth(),
-        start.getDate(),
-    );
-
-    if (anniversary > now) {
-        years--;
-    }
-
-    const afterYears = new Date(
-        start.getFullYear() + years,
-        start.getMonth(),
-        start.getDate(),
-        start.getHours(),
-        start.getMinutes(),
-        start.getSeconds(),
-    );
-
-    const remainingDays = Math.floor(
-        (now.getTime() - afterYears.getTime()) /
-            (1000 * 60 * 60 * 24),
-    );
+    const years = Math.floor(daysTogether / 365);
+    const remainingDays = daysTogether % 365;
 
     return {
         years,
